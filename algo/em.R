@@ -35,6 +35,18 @@ m_step <- function(y, r) {
     return(list(p = p, mu = mu, Sigma = Sigma))
 }
 
+# Starting values for EM using k-means partition turned into "hard" responsibilities
+em_start_kmeans <- function(y, k) {
+    km <- kmeans(y, centers = k, nstart = 10)
+    grp <- km$cluster
+    n <- nrow(y)
+    r <- matrix(0, nrow = n, ncol = k)
+    for (i in 1:k) {
+        r[,i] <- as.numeric(grp == i)
+    }
+    return(m_step(y,r))
+} 
+
 # EM for a bivariate Gaussian mixture: alternates E-steps and M-steps until relative change in ll < tol
 em_fit <- function(y, p, mu, Sigma, max_it = 1000, tol = 10^(-10)) {
     e <- e_step(y, p, mu, Sigma)
