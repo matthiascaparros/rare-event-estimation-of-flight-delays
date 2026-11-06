@@ -32,3 +32,15 @@ tail_table <- function(y, thresh, j, model) {
     table$in_ci <- table$model >= table$ci_low & table$model <= table$ci_up
     return(table)
 }
+
+# Draw of n flights from a bivariate Student t mixture (common df nu); returns an n x 2 matrix
+rmix_student_t <- function(n, p, mu, Sigma, nu) {
+    k <- length(p)
+    component <- sample(1:k, n, replace = TRUE, prob = p)
+    z <- matrix(NA, nrow = n, ncol = 2)
+    for (i in 1:k) {
+        index <- which(component == i)
+        z[index,] <- mvtnorm::rmvt(length(index), sigma = Sigma[[i]], df = nu, delta = mu[i,])
+    }
+    return(z)
+}
