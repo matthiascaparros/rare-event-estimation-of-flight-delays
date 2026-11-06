@@ -1,6 +1,6 @@
 # Fit a k-component bivariate Gaussian mixture by EM to the JFK delays from several k-means different starts
 
-source("algo/em.R")
+source("algo/em_gauss.R")
 source("algo/mixture.R")
 
 data <- read.csv("data/jfk_flights.csv")
@@ -20,11 +20,13 @@ time <- system.time({
         final_ll[i] <- fits[[i]]$ll
     }
 })
+cat("\nComputation time for all the different starts (s)\n")
 print(time)
 
 starts_results <- data.frame(start = 1:starts, ll = final_ll,
     iterations = sapply(fits, function(fit) fit$iterations),
     converged  = sapply(fits, function(fit) fit$converged))
+cat("\nLog-likelihood of each start / Number of iterations of the EM / Convergence of the EM\n")
 print(starts_results)
 
 best_fit <- fits[[which.max(final_ll)]]
@@ -35,8 +37,11 @@ best_fit$mu <- best_fit$mu[ord, , drop = FALSE]
 best_fit$Sigma <- best_fit$Sigma[ord]
 best_fit$r <- best_fit$r[,ord]
 
+cat("\nMixing weights\n")
 print(round(best_fit$p, 3))
+cat("\nMeans: Departure delays / Arrival delays\n")
 print(round(best_fit$mu, 1))
+cat("\nCovariance matrices\n")
 print(lapply(best_fit$Sigma, round, 1))
 
 saveRDS(best_fit, paste0("results/fit_k", k, ".rds"))
@@ -44,20 +49,19 @@ saveRDS(best_fit, paste0("results/fit_k", k, ".rds"))
 data_resume <- readRDS("results/data_resume.rds")
 
 c_quant_dep <- data_resume$quantiles_dep
-tail_dep <- data.frame(threshold = c_quant_dep,
-    observed  = sapply(c_quant_dep, function(c) mean(y[,1] > c)),
-    fitted    = sapply(c_quant_dep,
-    function(c) marginal_tail(best_fit$p, best_fit$mu, best_fit$Sigma, c, 1)))
-tail_dep$ratio <- tail_dep$fitted / tail_dep$observed
+model_dep <- sapply(c_quant_dep, function(c)
+                marginal_tail(best_fit$p, best_fit$mu, best_fit$Sigma, c, 1))
+tail_dep <- tail_table(y, c_quant_dep, 1, model_dep)
+cat("\nTail of Departure delay\n")
 print(tail_dep)
 
 c_quant_arr <- data_resume$quantiles_arr
-tail_arr <- data.frame(threshold = c_quant_arr,
-    observed  = sapply(c_quant_arr, function(c) mean(y[,2] > c)),
-    fitted    = sapply(c_quant_arr,
-    function(c) marginal_tail(best_fit$p, best_fit$mu, best_fit$Sigma, c, 2)))
-tail_arr$ratio <- tail_arr$fitted / tail_arr$observed
+model_arr <- sapply(c_quant_arr, function(c)
+                marginal_tail(best_fit$p, best_fit$mu, best_fit$Sigma, c, 2))
+tail_arr <- tail_table(y, c_quant_arr, 2, model_arr)
+cat("\nTail of Arrival delay\n")
 print(tail_arr)
+
 
 write.csv(tail_dep, paste0("results/tail_dep_K", k, ".csv"), row.names = FALSE)
 write.csv(tail_arr, paste0("results/tail_arr_K", k, ".csv"), row.names = FALSE)

@@ -7,3 +7,28 @@ marginal_tail <- function(p, mu, Sigma, c, j) {
     }
     return(total)
 }
+
+# Closed-form marginal tail P(Y_j > c) under a bivariate Student t mixture (j = 1: Departure, j = 2: Arrivals)
+marginal_tail_t <- function(p, mu, Sigma, c, j, nu) {
+    total <- 0
+    k <- length(p)
+    for (i in 1:k) {
+        thresh <- (c - mu[i,j]) / sqrt(Sigma[[i]][j,j])
+        total   <- total + p[i] * pt(thresh, df = nu, lower.tail = FALSE)
+    }
+    return(total)
+}
+
+# Tail table with 95% confidence intervals
+tail_table <- function(y, thresh, j, model) {
+    n <- nrow(y)
+    count <- sapply(thresh, function(c) sum(y[,j] > c))
+    obs <- count / n
+    se <- sqrt(obs * (1 - obs)/ n)
+    table <- data.frame(thresh = thresh, count = count, obs = obs,
+            ci_low = obs - 1.96 * se, ci_up = obs + 1.96 * se,
+            model = model)
+    table$ratio <- table$model / table$obs
+    table$in_ci <- table$model >= table$ci_low & table$model <= table$ci_up
+    return(table)
+}
