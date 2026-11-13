@@ -44,3 +44,16 @@ rmix_student_t <- function(n, p, mu, Sigma, nu) {
     }
     return(z)
 }
+
+# Log-density of a bivariate Student t mixture at each row of y
+log_dmix_t <- function(y, p, mu, Sigma, nu) {
+    n <- nrow(y)
+    k <- length(p)
+    a <- matrix(NA, nrow = n, ncol = k)
+    for (i in 1:k) {
+        a[,i] <- log(p[i]) + log_dt2(y, mu[i, ], Sigma[[i]], nu)
+    }
+    m <- apply(a, 1, max)
+    ll_i <- m + log(rowSums(exp(a - m)))
+    return(ll_i)
+}
