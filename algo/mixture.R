@@ -74,3 +74,7 @@ is_joint_proba <- function(fit, c1, c2, N) {
             - log_dmix_t(z_g, p_g, mu_g, Sigma_g, fit$nu))
     return(list(estim = mean(h_g * w), se = sd(h_g * w) / sqrt(N)))
 }
+
+p_joint <- function(fit, c1, c2, N) {
+    sapply(1:3, function(i) is_joint_proba(fit, c1[i], c2[i], N)$estim)
+}

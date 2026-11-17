@@ -72,3 +72,14 @@ em_fit_t <- function(y, p, mu, Sigma, nu, max_it = 1000, tol = 10^(-10)) {
                 ll_trace = ll_trace, iterations = length(ll_trace) - 1,
                 converged = cv))
 }
+
+# Refit the Student t mixture by EM on the new data z
+em_refit_t <- function(z, fit, tol = 10^(-8)) {
+    new_fit <- em_fit_t(z, fit$p, fit$mu, fit$Sigma, fit$nu, tol = tol)
+    ord <- order(new_fit$mu[,1])
+    new_fit$p <- new_fit$p[ord]
+    new_fit$mu <- new_fit$mu[ord, , drop = FALSE]
+    new_fit$Sigma <- new_fit$Sigma[ord]
+    new_fit$shift <- fit$shift
+    return(new_fit)
+}

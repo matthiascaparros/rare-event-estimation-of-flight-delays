@@ -11,28 +11,19 @@ flights <- read.csv("data/jfk_flights.csv")
 
 n <- nrow(flights)
 
-R <- 50 # 50 first quick result 
+R <- 200
 N_is <- 10^6
-
-p_joint <- function(fit) {
-    sapply(1:3, function(i) is_joint_proba(fit, c1[i], c2[i], N_is)$estim)
-}
 
 one_replicate <- function() {
     z_star <- rmix_student_t(n, res$p, res$mu, res$Sigma, res$nu)
-    fit_star <- em_fit_t(z_star, res$p, res$mu, res$Sigma, res$nu, tol = 10^(-8))
-    ord <- order(fit_star$mu[,1])
-    fit_star$p <- fit_star$p[ord]
-    fit_star$mu <- fit_star$mu[ord, , drop = FALSE]
-    fit_star$Sigma <- fit_star$Sigma[ord]
-    fit_star$shift <- res$shift
-    return(p_joint(fit_star))
+    fit_star <- em_refit_t(z_star, res)
+    return(p_joint(fit_star, c1, c2, N_is))
 }
 
 set.seed(9)
-p_hat <- p_joint(res)
+p_hat <- p_joint(res, c1, c2, N_is)
 time <- system.time(p_star <- replicate(R, one_replicate()))
-cat("\nComputation time of the bootstrap (s)\n")
+cat("\nComputation time of the bootstrap (in s)\n")
 print(time)
 write.csv(t(p_star), "results/bootstrap.csv", row.names = FALSE)
 
