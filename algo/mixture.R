@@ -57,3 +57,20 @@ log_dmix_t <- function(y, p, mu, Sigma, nu) {
     ll_i <- m + log(rowSums(exp(a - m)))
     return(ll_i)
 }
+
+# Importance sampling estimate of P(D > c1, A > c2) under a fitted log-Student t mixture (using N draws)
+is_joint_proba <- function(fit, c1, c2, N) {
+    a <- log(c(c1, c2) + fit$shift)
+
+    # Proposal g = 0.5 f + 0.5 q, weights w = f/g
+    p_g <- c(0.5 * fit$p, 0.5)
+    mu_g <- rbind(fit$mu, a)
+    Sigma_g <- c(fit$Sigma, list(fit$Sigma[[4]]))
+
+    # Importance sampling. We draw from g and reweight by w = f/g
+    z_g <- rmix_student_t(N, p_g, mu_g, Sigma_g, fit$nu)
+    h_g <- (z_g[,1] > a[1]) & (z_g[,2] > a[2])
+    w <- exp(log_dmix_t(z_g, fit$p, fit$mu, fit$Sigma, fit$nu)
+            - log_dmix_t(z_g, p_g, mu_g, Sigma_g, fit$nu))
+    return(list(estim = mean(h_g * w), se = sd(h_g * w) / sqrt(N)))
+}
