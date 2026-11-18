@@ -21,7 +21,7 @@ one_replicate <- function() {
 }
 
 set.seed(9)
-p_hat <- p_joint(res, c1, c2, N_is)
+p_hat <- rowMeans(replicate(10, p_joint(res, c1, c2, N_is)))
 time <- system.time(p_star <- replicate(R, one_replicate()))
 cat("\nComputation time of the bootstrap (in s)\n")
 print(time)
@@ -29,13 +29,14 @@ write.csv(t(p_star), "results/bootstrap.csv", row.names = FALSE)
 
 bias_boot <- rowMeans(p_star) - p_hat
 se_boot <- apply(p_star, 1, sd)
+bias_boot_se <- se_boot / sqrt(R)
 k_lo <- R * 0.05 / 2
 k_hi <- R * (1 - 0.05 / 2)
 ci_lo <- sapply(1:3, function(i) sort(p_star[i, ])[k_lo])
 ci_hi <- sapply(1:3, function(i) sort(p_star[i, ])[k_hi])
 
 bootstrap_ci <- data.frame(level = joint_check$level, c1 = c1, c2 = c2, p_hat = p_hat,
-                            bias_boot = bias_boot, se_boot = se_boot,
+                            bias_boot = bias_boot, bias_boot_se = bias_boot_se, se_boot = se_boot,
                             rel_se_boot = se_boot / p_hat, ci_lo = ci_lo, ci_hi = ci_hi)
 
 cat("\nParametric bootstrap of the joint probabilities\n")

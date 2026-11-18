@@ -9,9 +9,9 @@ c1 <- joint_check$c1
 c2 <- joint_check$c2
 
 n_data <- nrow(flights)
-N_is <- 10^6
+N_is <- 10^5
 N <- 200
-n_grid <- round(n_data * c(1/12, 1/4, 1))
+n_grid <- round(n_data * c(1/12, 1/4))
 
 set.seed(27)
 
