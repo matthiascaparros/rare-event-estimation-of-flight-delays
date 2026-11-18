@@ -1,0 +1,15 @@
+---
+title: "Rare-event estimation of extreme flight delays at JFK (2013)"
+subtitle: "STATS 6CI3 project"
+author: "Matthias Caparros"
+date: 12-21-2026
+format:
+  pdf:
+    number-sections: true
+    geometry: margin=2.5cm
+    fontsize: 11pt
+execute:
+  echo: false
+  warning: false
+  message: false
+---
