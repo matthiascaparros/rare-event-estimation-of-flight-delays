@@ -13,3 +13,44 @@ execute:
   warning: false
   message: false
 ---
+
+# Introduction
+
+Long flight delays are extreme events. They seem to be a benign issue but can cause a lot of damage: missed connections, passenger compensation and flight crew scheduling issues.
+
+In this project we work on the dataset nycflights13, and we estimate the probability of extreme flight delays $p = P(D > c_1, A > c_2)$, that a flight is very late at departure ($D$) and at arrival ($A$), at the levels $10^{-2}$, $10^{-3}$ and $10^{-4}$, using the following tools: EM, Monte Carlo, importance sampling and bootstrap.
+
+Extreme events are hard to estimate. Indeed, at the $10^{-4}$ level, only 16 of the 109,079 flights fall in the event, and crude Monte Carlo would need about $100/p$ draws.
+
+To achieve our goal, we use:
+
+- A Student t mixture (on the log scale) fitted by EM
+- Importance sampling against crude Monte Carlo at the same budget
+- Parametric bootstrap to refit the EM algorithm, in order to get confidence intervals
+- A simulation study, comparing our model to the observed proportion
+
+# Data
+
+## Data cleaning
+
+## Data exploration
+
+# Model fitting
+
+## Gaussian mixture fit
+
+## Student t mixture fit
+
+## Log-Student t mixture fit
+
+# Generator check
+
+# Joint extreme-delay event
+
+# Comparison of crude Monte Carlo with importance sampling
+
+# Parametric bootstrap
+
+# Simulation study
+
+# Discussion and limitations
