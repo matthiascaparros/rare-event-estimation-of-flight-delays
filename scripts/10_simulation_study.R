@@ -1,3 +1,7 @@
+# The flights are simulated from the fitted model, so the true probabilities are known.
+# We then compare the empirical proportion with our model estimator
+# (using relative bias and relative RMSE) for two different sample sizes n
+
 source("algo/em_student.R")
 source("algo/mixture.R")
 

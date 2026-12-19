@@ -1,5 +1,5 @@
-# In this script we take out all the flights
-# without delays of departure or of arrival from JFK airport
+# In this script we keep the flights departing from JFK airport and we remove
+# the ones with a missing departure delay or a missing arrival delay
 
 library(nycflights13)
 

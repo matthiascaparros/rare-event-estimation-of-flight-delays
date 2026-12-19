@@ -1,3 +1,6 @@
+# Choose the thresholds c1 and c2 from the fitted model, so that P(D > c1, A > c2) is about
+# 10^(-2), 10^(-3) and 10^(-4), and compare these probabilities with the observed proportions
+
 source("algo/mixture.R")
 
 res <- readRDS("results/fit_log_t_k4_nu6_shift99.rds")

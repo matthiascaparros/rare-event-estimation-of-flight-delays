@@ -53,7 +53,7 @@ log_dmix_t <- function(y, p, mu, Sigma, nu) {
     for (i in 1:k) {
         a[,i] <- log(p[i]) + log_dt2(y, mu[i, ], Sigma[[i]], nu)
     }
-    m <- apply(a, 1, max)
+    m <- do.call(pmax, as.data.frame(a))
     ll_i <- m + log(rowSums(exp(a - m)))
     return(ll_i)
 }
@@ -65,7 +65,7 @@ is_joint_proba <- function(fit, c1, c2, N) {
     # Proposal g = 0.5 f + 0.5 q, weights w = f/g
     p_g <- c(0.5 * fit$p, 0.5)
     mu_g <- rbind(fit$mu, a)
-    Sigma_g <- c(fit$Sigma, list(fit$Sigma[[4]]))
+    Sigma_g <- c(fit$Sigma, list(fit$Sigma[[length(fit$p)]]))
 
     # Importance sampling. We draw from g and reweight by w = f/g
     z_g <- rmix_student_t(N, p_g, mu_g, Sigma_g, fit$nu)
@@ -75,6 +75,7 @@ is_joint_proba <- function(fit, c1, c2, N) {
     return(list(estim = mean(h_g * w), se = sd(h_g * w) / sqrt(N)))
 }
 
+# Importance sampling estimates of the three joint probabilities P(D > c1, A > c2), one for each level
 p_joint <- function(fit, c1, c2, N) {
     sapply(1:3, function(i) is_joint_proba(fit, c1[i], c2[i], N)$estim)
 }

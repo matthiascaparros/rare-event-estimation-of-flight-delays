@@ -16,7 +16,7 @@ e_step_t <- function(y, p, mu, Sigma, nu) {
         quad <- mahalanobis(y, center = mu[i, ], cov = Sigma[[i]])
         u[,i] <- (nu +2)/(nu + quad)
     }
-    m <- apply(a, 1, max)
+    m <- do.call(pmax, as.data.frame(a))
     ll_i <- m + log(rowSums(exp(a - m)))
     r <- exp(a - ll_i)
     ll <- sum(ll_i)

@@ -1,3 +1,7 @@
+# We simulate n flights from the fitted model, refit the mixture by EM
+# and compute the three joint probabilities again,
+# to get their bias, standard error and the 95% intervals
+
 source("algo/em_student.R")
 source("algo/mixture.R")
 
@@ -11,10 +15,15 @@ flights <- read.csv("data/jfk_flights.csv")
 
 n <- nrow(flights)
 
-R <- 200
+R <- 2000
 N_is <- 10^6
 
-one_replicate <- function() {
+# set the number of cores you want to use. My pc has 8 cores so
+# I have set 7 cores in order to keep working with other applications
+cores <- 7
+
+one_replicate <- function(seed) {
+    set.seed(seed)
     z_star <- rmix_student_t(n, res$p, res$mu, res$Sigma, res$nu)
     fit_star <- em_refit_t(z_star, res)
     return(p_joint(fit_star, c1, c2, N_is))
@@ -22,7 +31,7 @@ one_replicate <- function() {
 
 set.seed(9)
 p_hat <- rowMeans(replicate(10, p_joint(res, c1, c2, N_is)))
-time <- system.time(p_star <- replicate(R, one_replicate()))
+time <- system.time(p_star <- do.call(cbind, parallel::mclapply(1:R, one_replicate, mc.cores = cores)))
 cat("\nComputation time of the bootstrap (in s)\n")
 print(time)
 write.csv(t(p_star), "results/bootstrap.csv", row.names = FALSE)

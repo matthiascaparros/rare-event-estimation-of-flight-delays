@@ -1,3 +1,6 @@
+# Compare crude Monte Carlo and importance sampling on the three joint probabilities
+# P(D > c1, A > c2), with the same number of draws N
+
 source("algo/em_student.R")
 source("algo/mixture.R")
 
@@ -27,7 +30,7 @@ for (i in 1:3) {
     # Proposal g = 0.5 f + 0.5 q, weights w = f/g
     p_g <- c(0.5 * res$p, 0.5)
     mu_g <- rbind(res$mu, a)
-    Sigma_g <- c(res$Sigma, list(res$Sigma[[4]]))
+    Sigma_g <- c(res$Sigma, list(res$Sigma[[length(res$p)]]))
 
     # Importance sampling. We draw from g and reweight by w = f/g
     z_g <- rmix_student_t(N, p_g, mu_g, Sigma_g, res$nu)
