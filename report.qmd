@@ -57,9 +57,9 @@ tab <- function(df, names) knitr::kable(df, format = "pipe", col.names = names, 
 
 # Introduction
 
-Long flight delays are extreme events. They seem to be a benign issue but can cause a lot of damage: missed connections, passenger compensation and flight crew scheduling issues.
+Long flight delays are extreme events. They seem to be a benign issue but can cause a lot of damage, such as missed connections, passenger compensation and flight crew scheduling issues.
 
-In this project we work on the dataset nycflights13, and we estimate the probability $p = P(D > c_1, A > c_2)$ that a flight is more than $c_1$ minutes late at departure ($D$) and more than $c_2$ minutes late at arrival ($A$), at the levels $10^{-2}$, $10^{-3}$ and $10^{-4}$, using the following tools: EM, Monte Carlo, importance sampling and bootstrap.
+In this project we work on the dataset `nycflights13`, and we estimate the probability $p = P(D > c_1, A > c_2)$ that a flight is more than $c_1$ minutes late at departure ($D$) and more than $c_2$ minutes late at arrival ($A$), at the levels $10^{-2}$, $10^{-3}$ and $10^{-4}$, using the following tools from the course: EM, Monte Carlo, importance sampling and bootstrap.
 
 Extreme events are hard to estimate. Indeed, at the $10^{-4}$ level, only 16 of the 109,079 flights fall in the event, and crude Monte Carlo would need about $100/p$ draws to get a relative standard error of 10%.
 
@@ -74,7 +74,7 @@ To achieve our goal, we use:
 
 ## Data cleaning
 
-The R package nycflights13 [@wickham2021] contains all the flights that departed from the New York City airports in 2013. We only keep the flights departing from JFK, and we remove the ones with a missing departure delay or a missing arrival delay, for example the cancelled flights.
+The R package `nycflights13` [@wickham2021] contains all the flights that departed from the New York City airports in 2013. We only keep the flights departing from JFK (John F. Kennedy), and we remove the ones with a missing departure delay or a missing arrival delay, for example the cancelled flights.
 
 We remove `r big(data_resume$removed)` flights (`r pct(data_resume$removed / data_resume$total, 2)`) out of the `r big(data_resume$total)` JFK flights, so we work with $n =$ `r big(n)` flights. Thus, all the probabilities of this report are given for flights that are neither cancelled nor diverted.
 
@@ -109,7 +109,7 @@ lines(grid_c, emp_tail[,2], type = "s", col = orange, lwd = 2)
 legend("topright", c("Departure", "Arrival"), col = c(blue, orange), lwd = 2, bty = "n")
 ```
 
-From @tbl-data and @fig-data, we can see that the delays are strongly right-skewed with a heavy tail. Indeed, half of the flights leave at least one minute early, but the longest departure delay is `r big(max(y[,1]))` minutes (more than 21 hours).
+From @tbl-data and @fig-data, we can see that the delays are strongly right-skewed with a heavy tail. Indeed, half of the flights leave at least one minute early, but the longest departure delay is `r big(max(y[,1]))` minutes.
 
 Moreover, the delays are bounded below, as a flight cannot leave or arrive much earlier than its schedule (the minimum is `r min(y[,1])` minutes for the departure and `r min(y[,2])` minutes for the arrival), and they are discrete, as they are rounded to the minute. These three characteristics make the modelling difficult.
 
@@ -121,7 +121,7 @@ Finally, the correlation between the departure and arrival delays is `r dec(cor(
 
 We model the delays using a mixture of $K$ components in dimension 2:
 
-$$f(y) = \sum_{k=1}^{K} p_k f_k(y; \mu_k, \Sigma_k)$$
+$$f(y) = \sum_{k=1}^{K} \pi_k f_k(y; \mu_k, \Sigma_k)$$
 
 where $f_k$ is a Gaussian density or a Student t density with $\nu$ degrees of freedom. The component of each flight is not observed, so we use the EM algorithm (Lecture 6).
 
@@ -129,15 +129,15 @@ For the Student t mixture, we use a second latent variable. Indeed, if $U \sim G
 
 For the E-step, using the current parameters, we compute the responsibilities $r_{ik}$ and the weights $u_{ik}$:
 
-$$r_{ik} = \frac{p_k f_k(y_i; \mu_k, \Sigma_k)}{\sum_{l=1}^{K} p_l f_l(y_i; \mu_l, \Sigma_l)}, \qquad u_{ik} = \frac{\nu + 2}{\nu + (y_i - \mu_k)^T \Sigma_k^{-1} (y_i - \mu_k)}$$
+$$r_{ik} = \frac{\pi_k f_k(y_i; \mu_k, \Sigma_k)}{\sum_{l=1}^{K} \pi_l f_l(y_i; \mu_l, \Sigma_l)}, \qquad u_{ik} = \frac{\nu + 2}{\nu + (y_i - \mu_k)^T \Sigma_k^{-1} (y_i - \mu_k)}$$
 
 For the M-step, let us write $n_k = \sum_{i=1}^n r_{ik}$, then we update the parameters:
 
-$$p_k = \frac{n_k}{n}, \qquad \mu_k = \frac{\sum_{i=1}^n r_{ik} u_{ik} y_i}{\sum_{i=1}^n r_{ik} u_{ik}}, \qquad \Sigma_k = \frac{1}{n_k} \sum_{i=1}^n r_{ik} u_{ik} (y_i - \mu_k)(y_i - \mu_k)^T$$
+$$\pi_k = \frac{n_k}{n}, \qquad \mu_k = \frac{\sum_{i=1}^n r_{ik} u_{ik} y_i}{\sum_{i=1}^n r_{ik} u_{ik}}, \qquad \Sigma_k = \frac{1}{n_k} \sum_{i=1}^n r_{ik} u_{ik} (y_i - \mu_k)(y_i - \mu_k)^T$$
 
 The weight $u_{ik}$ is small when the flight is far from the centre of the component. Thus, the extreme flights have less influence on $\mu_k$ and $\Sigma_k$. For the Gaussian mixture, we have the same formulas with $u_{ik} = 1$.
 
-We compute the responsibilities on the log scale to avoid numerical problems. The algorithm stops when the relative increase of the log-likelihood is less than $10^{-10}$ ($10^{-8}$ when we refit the model on simulated flights, to save time). As the log-likelihood cannot decrease with EM, the code gives an error if it does. For each model, we use 5 starts given by k-means with different seeds, and we keep the one with the highest log-likelihood. Note that $\nu$ is not estimated by EM, so we fix it and compare several values.
+We compute the responsibilities on the log scale to avoid numerical problems. The algorithm stops when the relative increase of the log-likelihood is less than $10^{-10}$ ($10^{-8}$ when we refit the model on simulated flights, in order to save time). As the log-likelihood cannot decrease with EM, the code gives an error if it does. For each model, we use 5 starts given by k-means with different seeds, and we keep the one with the highest log-likelihood. $\nu$ is not estimated by EM, so it is fixed and we compare several values.
 
 ## Comparison criteria
 
@@ -145,9 +145,9 @@ The probability of a rare event depends almost entirely on the tail of the model
 
 We compare the models using:
 
-- the ratio between the probability given by the model and the observed proportion, which should be close to 1
-- the number of probabilities (out of 6) that are in the 95% confidence interval of the observed proportion (column "In CI")
-- the BIC, equal to $-2 \ell + (6K - 1) \log(n)$ where $\ell$ is the log-likelihood (the lower, the better)
+- the ratio between the probability given by the model and the observed proportion (should be close to 1)
+- the number of probabilities that are in the 95% confidence interval of the observed proportion (column "In CI")
+- the BIC, equal to $-2 \ell + (6K - 1) \log(n)$ where $\ell$ is the log-likelihood (we want to minimize it)
 
 ```{r}
 tail_rows <- function(tags, labels) {
@@ -179,7 +179,7 @@ tail_names <- c("Model", "$D$, 99%", "$D$, 99.9%", "$D$, 99.99%", "$A$, 99%", "$
 tab(tail_rows(c("K2", "K3", "K4"), c("$K=2$", "$K=3$", "$K=4$")), tail_names)
 ```
 
-From @tbl-gauss, we can see that the Gaussian mixture is not consistent with the data in the tail. Increasing $K$ improves the 99.9% level, but at the 99.99% level, the probability given by the model is always more than $10^{11}$ times too small. This is consistent with the fact that the tail of a Gaussian density decreases much faster than the tail of the delays. Therefore, we cannot use this model for our goal.
+From @tbl-gauss, we can see that the Gaussian mixture is not consistent with the data in the tail. Increasing $K$ improves the 99.9% level, but at the 99.99% level, the probability given by the model is always more than $10^{11}$ times too small. This is consistent with the fact that the tail of a Gaussian density decreases much faster than the tail of the delays. Therefore, this model is not reliable to achieve our purpose.
 
 ## Student t mixture fit
 
@@ -189,17 +189,17 @@ From @tbl-gauss, we can see that the Gaussian mixture is not consistent with the
 tab(tail_rows(c("t_k2_nu2", "t_k2_nu5", "t_k2_nu10"), c("$\\nu=2$", "$\\nu=5$", "$\\nu=10$")), tail_names)
 ```
 
-With $\nu = 2$, the tail seems much more realistic (@tbl-student). Indeed, the model is wrong by a factor of less than 4, whereas it was more than $10^{11}$ for the Gaussian mixture. However, none of the probabilities is in its confidence interval: the model underestimates the 99% level and overestimates the 99.9% and 99.99% levels. With $\nu = 5$ and $\nu = 10$, the tail is too light.
+With $\nu = 2$, the tail seems much more realistic (@tbl-student). Indeed, the model is wrong by a factor of less than 4 (better than the $10^{11}$ for the Gaussian mixture). However, none of the probabilities is in its confidence interval. The model underestimates the 99% level and overestimates the 99.9% and 99.99% levels. With $\nu = 5$ and $\nu = 10$, the tail is not heavy enough.
 
 It may be due to the fact that a Student t distribution is symmetric, while the delays are strongly right-skewed and bounded below.
 
 ## Log-Student t mixture fit
 
-So, we need a model that takes into account the skewness and the lower bound of the delays. To do that, we fit the Student t mixture on the log scale:
+So, we need a model that takes into account the skewness and the lower bound of the delays. We could have tried a skew-t, but the Student t mixture on the log scale is easier to implement, so let us try it.
 
 $$Z = (\log(D + s), \log(A + s)), \qquad s = -\min(D, A) + 20 = 79 + 20 = 99$$
 
-Thus, the model can only give delays greater than $-99$ minutes. We add 20 to stay away from $\log(0)$ for the earliest flights, and we also tried 70 instead of 20 ($s = 149$). To compare the BIC with the previous models, we use the density of $Y$, which is the density of $Z$ divided by $(D + s)(A + s)$.
+Thus, the model can only give delays greater than $-99$ minutes. We add 20 to avoid $\log(0) = - \infty$ for the earliest flights. We also tried 70 instead of 20 ($s = 149$). To compare the BIC with the previous models, we use the density of $Y$, which is the density of $Z$ divided by $(D + s)(A + s)$.
 
 ```{r}
 #| label: tbl-log
@@ -210,11 +210,11 @@ log_labels <- c("2, 6, 99", "3, 4, 99", "3, 5, 99", "3, 6, 99", "3, 10, 99", "3,
 tab(tail_rows(paste0("log_t_", log_tags), log_labels), c("$K, \\nu, s$", tail_names[-1]))
 ```
 
-From @tbl-log, we can see that the models with $K = 4$ are the best ones, for both the BIC and the tail. For $\nu$, it is less clear, because the BIC and the tail do not give the same answer.
+From @tbl-log, we can see that the models with $K = 4$ are the best ones, for both the BIC and the tail. For $\nu$, it is less clear, because the BIC and the tail give opposite conclusions.
 
-The model with $\nu = 8$ has the lowest BIC, but it only gives 24% of the observed proportion for $P(D > c)$ at the 99.99% level, which is outside of the confidence interval. The model with $\nu = 5$ overestimates the two probabilities at the 99.9% level. For $\nu = 6$, 5 probabilities out of 6 are in their confidence interval, including the two at the 99.99% level, and the last one ($A$ at the 99.9% level) is overestimated by 32%.
+The model with $\nu = 8$ has the lowest BIC, but underestimates the observed proportion for $P(D > c)$ at the 99.99% level. The model with $\nu = 5$ overestimates the two probabilities at the 99.9% level. For $\nu = 6$, 5 probabilities out of 6 are in their confidence interval, including the two at the 99.99% level, and the last one ($A$ at the 99.9% level) is overestimated.
 
-We choose $K = 4$ and $\nu = 6$, even if the BIC is lower with $\nu = 8$, because the BIC mostly depends on the region where we have a lot of flights, and we are interested in the tail. This choice has an effect on the results, so we discuss it in @sec-discussion. Moreover, the log scale is enough to have a good tail, so we do not need the skew-t mixture of our project proposal.
+We choose $K = 4$ and $\nu = 6$, even if the BIC is lower with $\nu = 8$, because the BIC mostly depends on the region where we have a lot of flights, and we are interested in the tail. However, this choice has an effect on the results, so we discuss it in @sec-discussion. Moreover, the log scale is enough to have a good tail, so we do not need the skew-t mixture mentioned in the project proposal.
 
 ```{r}
 #| label: tbl-final
@@ -223,10 +223,10 @@ centre <- exp(res$mu) - res$shift
 scale <- t(sapply(res$Sigma, function(S) sqrt(diag(S))))
 correlation <- sapply(res$Sigma, function(S) cov2cor(S)[1, 2])
 d <- data.frame(1:4, dec(res$p, 3), dec(centre[,1], 1), dec(centre[,2], 1), dec(scale[,1], 3), dec(scale[,2], 3), dec(correlation))
-tab(d, c("Component", "$p_k$", "Centre of $D$", "Centre of $A$", "Scale of $D$", "Scale of $A$", "Correlation"))
+tab(d, c("Component", "$\\pi_k$", "Centre of $D$", "Centre of $A$", "Scale of $D$", "Scale of $A$", "Correlation"))
 ```
 
-From @tbl-final, the first component (`r pct(res$p[1], 0)` of the flights) seems to correspond to the flights that are on time, and the fourth one (`r pct(res$p[4], 0)`) to the flights with a delay of almost two hours. However, the components do not necessarily represent real categories of flights, so this has to be interpreted carefully.
+From @tbl-final, the first component (`r pct(res$p[1], 0)` of the flights) seems to correspond to the flights that are on time, and the fourth one (`r pct(res$p[4], 0)`) to the flights with a delay of almost two hours. However, the components do not necessarily represent real categories of flights, so we should interpret this result carefully.
 
 ```{r}
 #| label: fig-em
@@ -251,7 +251,7 @@ text(res$mu, labels = 1:4, cex = 0.8)
 
 ```{r}
 #| label: fig-tail
-#| fig-cap: "Observed tail and tail of one model of each family (the one with the best tail). The dotted line is 1/n, under which the data give no information."
+#| fig-cap: "Observed tail and tail of one model of each family (the one with the best tail). The dotted line is 1/n."
 #| fig-width: 7.5
 #| fig-height: 3.5
 gauss <- readRDS("results/fit_k4.rds")
@@ -279,15 +279,15 @@ half <- sapply(q_dep, function(c) marginal_tail_t(res$p, res$mu, res$Sigma, log(
                                   marginal_tail_t(res$p, res$mu, res$Sigma, log(c + res$shift), 1, res$nu))
 ```
 
-The 5 starts converge to the same log-likelihood, and we can see that the log-likelihood never decreases (@fig-em). In @fig-tail, the final model is much closer to the observed tail than the Student t and the Gaussian mixtures. However, it is too high between 350 and 500 minutes for the arrivals: we expect `r round(n * marginal_tail_t(res$p, res$mu, res$Sigma, log(450 + res$shift), 2, res$nu))` flights with a delay greater than 450 minutes, and we only observe `r sum(y[,2] > 450)`. Thus, the model does not reproduce the exact shape of the tail.
+The 5 starts converge to the same log-likelihood, and we can see that the log-likelihood never decreases (@fig-em). In @fig-tail, the final model is much closer to the observed tail than the Student t and the Gaussian mixtures. However, it is too high between 350 and 500 minutes for the arrivals. Indeed, we expect `r round(n * marginal_tail_t(res$p, res$mu, res$Sigma, log(450 + res$shift), 2, res$nu))` flights with a delay greater than 450 minutes, and we only observe `r sum(y[,2] > 450)`. Thus, the model does not reproduce the exact shape of the tail.
 
-Moreover, the final model gives a probability of only `r sci(1 - below, 1)` to the departure delays that are lower than the observed minimum, so the lower bound does not seem to be a problem for the right tail. Finally, the model is continuous while the delays are rounded to the minute, but moving the threshold by half a minute changes $P(D > c)$ by less than `r pct(ceiling(1000 * max(1 - half)) / 1000, 1)` at our levels. Thus, the effect of the rounding is negligible.
+Moreover, the final model gives a probability of only `r sci(1 - below, 1)` to the departure delays that are lower than the observed minimum. So the lower bound does not seem to be a problem for the right tail. Finally, the model is continuous while the delays are rounded to the minute, but moving the threshold by half a minute changes $P(D > c)$ by less than `r pct(ceiling(1000 * max(1 - half)) / 1000, 1)` at our levels. Thus, the effect of the rounding is negligible, and we can use a continuous model.
 
 # Generator check
 
-All the following methods use simulated flights, so we first have to check our generator. To simulate a flight, we draw its component $k$ with probability $p_k$, then we draw $Z$ from the Student t distribution of this component using the R package mvtnorm, and we compute $Y = e^Z - s$.
+All the following methods use simulated flights, so we first have to check our generator. To simulate a flight, we draw its component $k$ with probability $\pi_k$, then we draw $Z$ from the Student t distribution of this component using the R package `mvtnorm`, and we compute $Y = e^Z - s$.
 
-The marginal tail probabilities have a closed form, so we know their exact values. Thus, we compare them to the proportions obtained with $N = 10^7$ simulated flights:
+The marginal tail probabilities have a closed form, so we know their exact values. Thus, we compare them to the proportions obtained with $N = 10^7$ simulated flights.
 
 ```{r}
 #| label: tbl-generator
@@ -300,13 +300,13 @@ d <- data.frame(rep(c("Departure", "Arrival"), each = 3), dec(gen$threshold, 1),
 tab(d, c("Delay", "Threshold (min)", "Simulated", "Exact", "Difference / MCSE"))
 ```
 
-All the differences are less than `r dec(ceiling(10 * max(abs(gen$diff_over_mcse))) / 10, 1)` Monte Carlo standard errors in absolute value (@tbl-generator), so the simulated flights are consistent with the exact probabilities.
+All the differences are less than `r dec(ceiling(10 * max(abs(gen$diff_over_mcse))) / 10, 1)` Monte Carlo standard errors in absolute value (@tbl-generator). Therefore, the simulated flights are consistent with the exact probabilities.
 
 # Joint extreme-delay event {#sec-joint}
 
-We want to estimate $p = P(D > c_1, A > c_2)$. Unlike the marginal probabilities, it does not have a simple closed form under the mixture, so we use Monte Carlo methods. However, as we are in dimension 2, the function pmvt of the R package mvtnorm can also compute it numerically, so we use this value to check our results.
+We want to estimate $p = P(D > c_1, A > c_2)$. Contrary to the marginal probabilities, it does not have a simple closed form under the mixture, so we use Monte Carlo methods. However, as we are in dimension 2, the function `pmvt` of the R package `mvtnorm` can also compute it numerically, so we use this value to check our results.
 
-For each level $\alpha$, we choose the thresholds using $10^7$ draws from the model: $c_1$ is the $1 - 2\alpha$ quantile of $D$, and $c_2$ is the median of $A$ given $D > c_1$, both rounded to the minute. Thus, the joint probability is approximately $2\alpha \times \frac{1}{2} = \alpha$, which is clearly smaller than $P(D > c_1)$. By construction, the probability given by the model is close to the level. Thus, the important results are the thresholds, the uncertainty and the comparison with the data. Then, we estimate $p$ with $10^7$ new draws, and we compare it to the observed proportion.
+For each level $\alpha$, we choose the thresholds using $10^7$ draws from the model. $c_1$ is the $1 - 2\alpha$ quantile of $D$, and $c_2$ is the median of $A$ given $D > c_1$ (both rounded to the minute). Thus, the joint probability is approximately $2\alpha \times \frac{1}{2} = \alpha$, which is clearly smaller than $P(D > c_1)$. By construction, the probability given by the model is close to the level. Thus, the important results are the thresholds, the uncertainty and the comparison with the data. Then, we estimate $p$ with $10^7$ new draws, and we compare it to the observed proportion.
 
 ```{r}
 p_joint_num <- function(c1, c2) sum(sapply(1:4, function(k) {
@@ -319,9 +319,9 @@ p_num <- sapply(1:3, function(i) p_joint_num(c1[i], c2[i]))
 diff_num <- max(abs(joint_check$p_mod - p_num) / joint_check$mcse_mod)
 ```
 
-The numerical values are `r sci(p_num[1])`, `r sci(p_num[2])` and `r sci(p_num[3])`. The differences with our estimates are less than `r dec(ceiling(10 * diff_num) / 10, 1)` Monte Carlo standard errors, so our estimates are consistent with them.
+The numerical values are `r sci(p_num[1])`, `r sci(p_num[2])` and `r sci(p_num[3])`. The differences with our estimates are less than `r dec(ceiling(10 * diff_num) / 10, 1)` Monte Carlo standard errors. Therefore, our estimates are consistent with them.
 
-The usual confidence interval of a proportion assumes that the observations are independent. However, the flights of the same day share the same weather and the same traffic, so this assumption does not seem realistic. Therefore, we also compute a confidence interval using a nonparametric bootstrap on the days: for each of the 2000 replicates, we draw 365 days with replacement, and we keep all the flights of these days.
+The usual confidence interval of a proportion assumes that the observations are independent. However, the flights of the same day share the same conditions (the weather for example), so this assumption does not seem realistic. Therefore, we also compute a confidence interval using a nonparametric bootstrap on the days. For each of the 2000 replicates, we draw 365 days with replacement, and we keep all the flights of these days.
 
 ```{r}
 day <- paste(flights$month, flights$day)
@@ -364,9 +364,9 @@ ci_late <- sort(late_star)[c(50, 1950)]
 p_late <- p_joint_num(180, 180)
 ```
 
-We also consider an event that does not depend on our choice of thresholds: a flight that is more than 3 hours late at departure and at arrival. The model gives a probability of `r sci(p_late, 1)`, and the observed proportion is `r sci(mean(late), 1)` (`r sum(late)` flights), with a 95% confidence interval on the days of [`r sci(ci_late[1], 1)`, `r sci(ci_late[2], 1)`]. Thus, the model is consistent with the data for this event.
+We also consider an event that does not depend on our choice of thresholds, which is a flight more than 3 hours late at departure and at arrival. The model gives a probability of `r sci(p_late, 1)`, and the observed proportion is `r sci(mean(late), 1)` (`r sum(late)` flights), with a 95% confidence interval on the days of [`r sci(ci_late[1], 1)`, `r sci(ci_late[2], 1)`]. Thus, the model is consistent with the data for this event.
 
-Note that the data can only validate probabilities greater than approximately $\frac{1}{n} =$ `r sci(1 / n, 1)`. At the level $10^{-4}$, we expect around `r round(n * 1e-4)` flights and we observe `r joint_check$count[3]`, so we can check the model, but not very precisely. Below $10^{-5}$, the model would only be an extrapolation.
+The data can only validate probabilities greater than approximately $\frac{1}{n} =$ `r sci(1 / n, 1)`. At the level $10^{-4}$, we expect around `r round(n * 1e-4)` flights and we observe `r joint_check$count[3]`, so we can check the model, but not very precisely. Below $10^{-5}$, we cannot be confident about our estimates.
 
 # Comparison of crude Monte Carlo with importance sampling
 
@@ -383,7 +383,7 @@ cost <- time_is / time_crude
 
 With crude Monte Carlo, we draw $N$ flights from the model $f$ and we estimate $p$ by the proportion of flights in the event. The standard error is $\sqrt{p(1-p)/N}$, so the relative standard error is approximately $\frac{1}{\sqrt{Np}}$, which is very large for rare events.
 
-The issue is that we have very few flights in the event when it is rare. To solve it, we use importance sampling: we draw $Z_1, \dots, Z_N$ from a proposal $g$ that gives more flights in the event, and we correct the estimate using the weights $w = \frac{f}{g}$ (Lecture 11):
+The issue is that we have very few flights in the event when it is rare. To solve it, we can use importance sampling. So, we draw $Z_1, \dots, Z_N$ from a proposal $g$ that gives more flights in the event, and we correct the estimate using the weights $w = \frac{f}{g}$ (Lecture 11).
 
 $$\hat{p}_{IS} = \frac{1}{N} \sum_{i=1}^N h(Z_i) w(Z_i), \qquad h(z) = \mathbf{1}\{z_1 > a_1, z_2 > a_2\}, \qquad a_j = \log(c_j + s)$$
 
@@ -391,11 +391,11 @@ In our project proposal, we wanted to shift the means of the mixture towards the
 
 $$g(z) = \frac{1}{2} f(z) + \frac{1}{2} t_{\nu}(z; a, \Sigma_4)$$
 
-where $t_{\nu}(z; a, \Sigma_4)$ is the Student t density centred on the corner $a = (a_1, a_2)$ of the event, with the scale matrix of the fourth component (the one with the longest delays). As $g \geq \frac{1}{2} f$, the weights cannot be greater than 2. Thus, the second moment $E_g[(hw)^2]$ is finite, which is necessary to have a valid standard error (Lecture 11, slide 16).
+where $t_{\nu}(z; a, \Sigma_4)$ is the Student t density centred on the corner $a = (a_1, a_2)$ of the event, with the scale matrix of the fourth component (the one with the longest delays). As $g \geq \frac{1}{2} f$, the weights cannot be greater than 2. Thus, the second moment $E_g[(hw)^2]$ is finite, which is very important to compute the standard error.
 
 ```{r}
 #| label: fig-is
-#| fig-cap: "10,000 draws from the model (left) and from the proposal (right) for the level $10^{-4}$. The draws in the event are in red."
+#| fig-cap: "10,000 draws from the model (left) and from the proposal (right) for the level $10^{-4}$. The draws in the event are in red. These draws are not the same as in @tbl-is."
 #| fig-width: 7.5
 #| fig-height: 3.3
 set.seed(2005)
@@ -412,7 +412,7 @@ for (draws in list(draws_f, draws_g)) {
 }
 ```
 
-We can see in @fig-is that the proposal gives a lot of draws in the event, unlike the model. We choose $N = 10^4$, as it gives a relative standard error of 10% for crude Monte Carlo at the level $10^{-2}$, and we use the same $N$ for the two methods and the three levels.
+We can see in @fig-is that, contrary to the model, the proposal gives a lot of draws in the event. We choose $N = 10^4$, as it gives a relative standard error of 10% for crude Monte Carlo at the level $10^{-2}$, and we use the same $N$ for the two methods and the three levels.
 
 ```{r}
 #| label: tbl-is
@@ -425,24 +425,20 @@ tab(d, c("Level", "Reference", "Crude", "Rel. SE", "IS", "Rel. SE", "Var. ratio"
 
 The two methods are consistent with the reference (@tbl-is). The relative standard error of crude Monte Carlo increases a lot when the event becomes rarer, and reaches `r pct(mc_vs_is$relative_se_crude[3], 0)` at the level $10^{-4}$. Indeed, only `r round(N * mc_vs_is$est_crude[3])` draw out of 10,000 is in the event, so this estimate is not reliable. In contrast, the relative standard error of importance sampling stays between `r pct(min(mc_vs_is$relative_se_is), 0)` and `r pct(max(mc_vs_is$relative_se_is), 0)`.
 
-However, we compared the two methods with the same number of draws, and not with the same computation time. Importance sampling has to compute the densities $f$ and $g$ for each draw, so one draw takes around `r round(cost)` times longer on my computer. If we divide the variance ratio by this cost (last column), importance sampling is not better anymore at the level $10^{-2}$, but it is still clearly better at the levels $10^{-3}$ and $10^{-4}$. Note that at the level $10^{-4}$, a few draws have a much larger weight than the others. This explains why the relative standard error is larger, and why the variance ratio is only an order of magnitude.
+However, we compared the two methods with the same number of draws, and not with the same computation time. Importance sampling has to compute the densities $f$ and $g$ for each draw, so one draw takes around `r round(cost)` times longer on my computer. If we divide the variance ratio by this cost (last column), importance sampling is not clearly better anymore at the level $10^{-2}$, but it is still clearly better at the levels $10^{-3}$ and $10^{-4}$. At the level $10^{-4}$, a few draws have a much larger weight than the others. This explains why the relative standard error is larger, and why the variance ratio is only an order of magnitude.
 
 Therefore, importance sampling is useful for the rarest events, and we use it in the next sections, where we have to compute the three probabilities thousands of times.
 
 # Parametric bootstrap {#sec-boot}
 
-The estimate $\hat{p}$ depends on the parameters of the mixture, which are estimated from the data. To measure this uncertainty, we use a parametric bootstrap (Lecture 14). For each replicate:
+The estimate $\hat{p}$ depends on the parameters of the mixture, which are estimated from the data. To measure this uncertainty, we use a parametric bootstrap (Lecture 14). For each replicate, we draw $n =$ `r big(n)` flights from the fitted model, then we refit the mixture by EM on these flights, starting from the fitted parameters, and finally we compute the three probabilities using importance sampling with $10^6$ draws.
 
-1. we draw $n =$ `r big(n)` flights from the fitted model
-2. we refit the mixture by EM on these flights, starting from the fitted parameters
-3. we compute the three probabilities using importance sampling with $10^6$ draws
+Let us write $\hat{p}^*_1, \dots, \hat{p}^*_R$ the replicates, $\hat{b} = \bar{p}^* - \hat{p}$ the bootstrap bias and $\widehat{se}$ the bootstrap standard error. We compute two 95% confidence intervals (Lecture 15):
 
-Let us write $\hat{p}^*_1, \dots, \hat{p}^*_R$ the replicates, $\hat{b} = \bar{p}^* - \hat{p}$ the bootstrap bias and $\widehat{se}$ the bootstrap standard error (the standard deviation of the replicates). We compute two 95% confidence intervals (Lecture 15):
+- the normal: $\hat{p} - \hat{b} \pm 1.96 \, \widehat{se}$
+- the percentile: $[\hat{p}^*_{(0.025 R)}, \hat{p}^*_{(0.975 R)}]$
 
-- normal: $\hat{p} - \hat{b} \pm 1.96 \, \widehat{se}$
-- percentile: $[\hat{p}^*_{(0.025 R)}, \hat{p}^*_{(0.975 R)}]$
-
-Each replicate needs an EM fit on `r big(n)` flights, so we had to plan the computation time. We use $R =$ `r big(R)`, so $\frac{R \alpha}{2} =$ `r R * 0.025`, which is just at the limit of the rule $\frac{R \alpha}{2} > 50$ for the percentile interval with $\alpha = 0.05$ (Lecture 15, slide 13). As the replicates are independent, we compute them in parallel on 7 cores, a technique I learned during an internship in machine learning at the LIS in Marseille. The bootstrap takes 66 minutes.
+Each replicate needs an EM fit on `r big(n)` flights, so we had to plan the computation time. We use $R =$ `r big(R)`, so $\frac{R \alpha}{2} =$ `r R * 0.025`, which is just at the limit of the rule $\frac{R \alpha}{2} > 50$ for the percentile interval with $\alpha = 0.05$. As the replicates are independent, we compute them in parallel on 7 cores. I learnt this technique during an internship in machine learning at the LIS in Marseille (this technique is very important here and reduces the computation time a lot). The bootstrap still takes more than one hour.
 
 ```{r}
 #| label: tbl-boot
@@ -472,7 +468,7 @@ for (i in 1:3) {
 
 From @tbl-boot, we can see that the bias is negligible, as it is less than `r pct(ceiling(1000 * max(abs(boot_ci$bias_boot / boot_ci$p_hat))) / 1000)` of the probability. The relative standard error increases when the event becomes rarer, from `r pct(boot_ci$rel_se_boot[1])` to `r pct(boot_ci$rel_se_boot[3])`. With the observed proportion, it would be `r pct(rel_binom[1])` at the level $10^{-2}$ and `r pct(rel_binom[3], 0)` at the level $10^{-4}$. Thus, the model is much more precise for the rarest events, because it uses all the flights and not only the `r joint_check$count[3]` flights in the event.
 
-The two confidence intervals are almost the same. This is consistent with the normal QQ plots (@fig-boot), where the points are close to the line, even though the extreme values are slightly further away. Therefore, the normal interval seems appropriate here.
+The two confidence intervals are almost the same. This is consistent with the normal QQ plots (@fig-boot), where the points are close to the line, even though the extreme values are slightly further away. Therefore, the normal interval seems appropriate here, and we use it in the rest of the report.
 
 However, these intervals only represent the uncertainty of the parameters. They assume that the model is correct, with $K = 4$ and $\nu = 6$ fixed, and that the flights are independent.
 
@@ -552,7 +548,7 @@ for (i in 1:3) {
 }
 ```
 
-The relative bias of the model is always less than 2 Monte Carlo standard errors in absolute value (@tbl-sim), so we do not have enough evidence of a bias. For the observed proportion, only one value is larger: `r pct(emp$rel_bias[3])` for $n =$ `r big(emp$n[3])` at the level $10^{-4}$. However, we know that the observed proportion is unbiased, so this is only due to the Monte Carlo error. Indeed, we expect less than one flight in the event for each sample, so this estimate varies a lot.
+The relative bias of the model is always less than 2 Monte Carlo standard errors in absolute value (@tbl-sim), so we do not have enough evidence of a bias. For the observed proportion, only one value is larger, `r pct(emp$rel_bias[3])` for $n =$ `r big(emp$n[3])` at the level $10^{-4}$. However, we know that the observed proportion is unbiased, so this is only due to the Monte Carlo error. Indeed, we expect less than one flight in the event for each sample, so this estimate varies a lot.
 
 The RMSE of the model is always lower than that of the observed proportion, and the difference is bigger when the event becomes rarer (@fig-sim). For one month of flights, the two estimators are similar at the level $10^{-2}$ (a relative RMSE of `r pct(mod$rel_rmse[1])` for the model against `r pct(emp_rmse_num[1])` for the observed proportion), but not at the level $10^{-4}$ (`r pct(mod$rel_rmse[3], 0)` against `r pct(emp_rmse_num[3], 0)`).
 
@@ -560,7 +556,7 @@ The RMSE of the model is always lower than that of the observed proportion, and 
 
 A 95% confidence interval should contain the true probability in 95% of the cases. To check it, we simulate 100 samples of $n =$ `r big(round(n / 12))` flights from the final model. For each sample, we refit the mixture by EM, we compute the normal bootstrap interval of @sec-boot with $R = 200$ replicates, and we check if it contains the true probability.
 
-As we need a bootstrap for each sample, this already represents $100 \times 200 = 20{,}000$ EM fits. This is why we only use the smallest sample size and the normal interval. Indeed, the normal interval only needs the bias and the standard error, so $R = 200$ is enough, while the percentile interval would need around 2000 replicates.
+As we need a bootstrap for each sample, this already represents $100 \times 200 = 20{,}000$ EM fits. This is why we only use the smallest sample size and the normal interval. Indeed, the normal interval only needs the bias and the standard error, so $R = 200$ is enough (even if the endpoints might not be very stable), while the percentile interval would need around 2000 replicates.
 
 ```{r}
 #| label: tbl-coverage
@@ -570,9 +566,9 @@ d <- data.frame(lev, pct(coverage$coverage, 0), pct(coverage$coverage_se))
 tab(d, c("Level", "Coverage", "Monte Carlo SE"))
 ```
 
-From @tbl-coverage, the coverage is `r pct(coverage$coverage[2], 0)` at the level $10^{-3}$, which is consistent with 95%. At the level $10^{-2}$, it is `r pct(coverage$coverage[1], 0)`, and at the level $10^{-4}$, it is only `r pct(coverage$coverage[3], 0)`. If the true coverage was 95%, the Monte Carlo standard error would be $\sqrt{0.95 \times 0.05 / 100} =$ `r pct(sqrt(0.95 * 0.05 / 100))`, so the differences with 95% are `r dec((0.95 - coverage$coverage[1]) / sqrt(0.95 * 0.05 / 100), 1)` and `r dec((0.95 - coverage$coverage[3]) / sqrt(0.95 * 0.05 / 100), 1)` standard errors. Thus, we have evidence that the coverage is lower than 95% at the level $10^{-4}$, and probably also at the level $10^{-2}$.
+From @tbl-coverage, the coverage is `r pct(coverage$coverage[2], 0)` at the level $10^{-3}$, which is consistent with 95%. At the level $10^{-2}$, it is `r pct(coverage$coverage[1], 0)`, and at the level $10^{-4}$, it is only `r pct(coverage$coverage[3], 0)`. If the true coverage was 95%, the Monte Carlo standard error would be $\sqrt{0.95 \times 0.05 / 100} =$ `r pct(sqrt(0.95 * 0.05 / 100))`, so the differences with 95% are `r dec((0.95 - coverage$coverage[1]) / sqrt(0.95 * 0.05 / 100), 1)` and `r dec((0.95 - coverage$coverage[3]) / sqrt(0.95 * 0.05 / 100), 1)` standard errors. Thus, we have some evidence that the coverage is lower than 95% at the level $10^{-4}$, and probably also at the level $10^{-2}$.
 
-At the level $10^{-4}$, it may be due to the fact that the bootstrap standard error depends on the estimate: when $\hat{p}$ is too small, its standard error is also too small, so the interval is too short to contain the true probability. For one month of flights, the relative RMSE at the level $10^{-4}$ is `r pct(mod$rel_rmse[3], 0)`, so this effect is important. With all the flights, it is only `r pct(mod$rel_rmse[9], 0)`, so the intervals of @sec-boot should be less affected, but we did not check it because of the computation time.
+At the level $10^{-4}$, it may be due to the fact that the bootstrap standard error depends on the estimate. When $\hat{p}$ is too small, its standard error is also too small, so the interval is too short to contain the true probability. For one month of flights, the relative RMSE at the level $10^{-4}$ is `r pct(mod$rel_rmse[3], 0)`, so this effect is important. With all the flights, it is only `r pct(mod$rel_rmse[9], 0)`, so the intervals of @sec-boot should be less affected, but we did not check it because of the computation time.
 
 # Discussion and limitations {#sec-discussion}
 
@@ -582,7 +578,7 @@ nu_list <- c(5, 6, 8)
 p_nu <- sapply(nu_list, function(nu) p_joint(readRDS(paste0("results/fit_log_t_k4_nu", nu, "_shift99.rds")), c1, c2, 10^6))
 ```
 
-The main limitation is the choice of $\nu$. To see its effect, we compute the same probabilities with the models $K = 4$ and $\nu = 5$, $6$ and $8$:
+One of the limitations is the choice of $\nu$. To see its effect, we compute the same probabilities with the models $K = 4$ and $\nu = 5$, $6$ and $8$:
 
 ```{r}
 #| label: tbl-nu
@@ -595,7 +591,7 @@ From @tbl-nu, the choice of $\nu$ does not have a clear effect at the level $10^
 
 If we compare these values to the confidence intervals on the days of @tbl-joint, $\nu = 8$ is too low at the level $10^{-4}$, and $\nu = 5$ is slightly above the upper limit of the interval at the level $10^{-3}$. Therefore, $\nu = 6$ seems to be the best compromise. However, we only have `r joint_check$count[3]` flights in the event at the level $10^{-4}$, so this result has to be interpreted carefully.
 
-We can also see in @tbl-nu that the observed proportions at the levels $10^{-3}$ and $10^{-4}$ are outside of the bootstrap intervals. This is not a contradiction, because these intervals only represent the uncertainty of the parameters, and not that of the observed proportions. However, the model is not perfect: as we saw in @fig-tail, it is too high between 350 and 500 minutes for the arrivals.
+We can also see in @tbl-nu that the observed proportions at the levels $10^{-3}$ and $10^{-4}$ are outside of the bootstrap intervals. This is not a contradiction, because these intervals only represent the uncertainty of the parameters, and not that of the observed proportions. However, the model is not perfect. As seen in @fig-tail, it is too high between 350 and 500 minutes for the arrivals.
 
 Moreover, the EM, the bootstrap and the simulation study assume that the flights are independent. We saw in @sec-joint that this is not the case, especially at the level $10^{-2}$, so our bootstrap intervals are probably too narrow. As the model uses all the flights, this concerns the three levels. To take it into account, we could refit the mixture on a bootstrap of the days, or add a random effect for the day to the model.
 
@@ -619,22 +615,22 @@ The column "In CI" of @tbl-log also uses the usual confidence intervals, which a
 
 We also chose $\nu$ using the tail of the same data, so our tail check is not independent of this choice. Moreover, we did not try $K = 5$, although the BIC still decreases between $K = 3$ and $K = 4$, and we only fitted the Student t mixture on the original scale with $K = 2$, so a better model could exist.
 
-Another limitation is that the expectation of $e^Z$ is infinite when $Z$ follows a Student t distribution. Thus, the mean delay given by our model is infinite. This is not a problem for our probabilities, but we cannot use the model far beyond the data. We could also use extreme value theory, for example a generalized Pareto distribution for the delays greater than a high threshold. However, we prefer the mixture, because it models the two delays together and it uses all the flights.
+Another limitation is that the expectation of $e^Z$ is infinite when $Z$ follows a Student t distribution. Thus, the mean delay given by our model is infinite. This is not a problem for our probabilities, but we cannot use the model far beyond the data.
 
-The 5 starts of the EM all come from k-means, so they are similar, and they do not prove that we found the global maximum. Also, in the bootstrap and in the simulation study, the EM starts from the parameters used to simulate the flights. This saves a lot of time, but it is easier than in practice.
+The 5 starts of the EM all come from k-means, so they are similar, and they do not prove that we found the global maximum. Also, in the bootstrap and in the simulation study, the EM starts from the parameters used to simulate the flights. This saves a lot of time, but simplifies the reality.
 
 Finally, the simulation study uses flights simulated from our own model, so it only shows that the method works when the model is correct. The coverage is also only computed with 100 samples of one month of flights. We also only have one airport and one year, so we cannot generalize the results to other airports or other years.
 
 # Conclusion
 
-To conclude, the Gaussian mixture cannot be used for extreme delays, as its tail is much too light. A mixture of 4 Student t components on the log scale has a much better fit, even for the rare events.
+To conclude, the Gaussian mixture cannot be used for extreme delays, as its tail is not heavy enough. A mixture of 4 Student t components on the log scale has a much better fit, even for the rare events.
 
-With this model, we estimate that the probability for a flight to leave more than `r c1[3]` minutes late and to arrive more than `r c2[3]` minutes late is `r sci(boot_ci$p_hat[3])`, with the following 95% confidence interval: [`r sci(normal_lo[3])`, `r sci(normal_hi[3])`], if the model is correct. This is approximately one flight out of `r big(signif(1 / boot_ci$p_hat[3], 2))`. We chose these thresholds to get this level, but the model is also consistent with the data for a delay of more than 3 hours at departure and at arrival. However, the interval does not take into account the dependence between the flights or the choice of $\nu$. Indeed, the probability goes from `r sci(p_nu[3,3], 1)` with $\nu = 8$ to `r sci(p_nu[3,1], 1)` with $\nu = 5$.
+With this model, we estimate that the probability for a flight to leave more than `r c1[3]` minutes late and to arrive more than `r c2[3]` minutes late is `r sci(boot_ci$p_hat[3])`, with the 95% confidence interval [`r sci(normal_lo[3])`, `r sci(normal_hi[3])`]. This is approximately one flight out of `r big(signif(1 / boot_ci$p_hat[3], 2))`. We chose these thresholds to get this level, but the model is also consistent with the data for a delay of more than 3 hours at departure and at arrival. However, the interval does not take into account the dependence between the flights or the choice of $\nu$. Indeed, the probability goes from `r sci(p_nu[3,3], 1)` with $\nu = 8$ to `r sci(p_nu[3,1], 1)` with $\nu = 5$.
 
-For the same computation time, importance sampling is better than crude Monte Carlo only for the rarest events (levels $10^{-3}$ and $10^{-4}$), because each draw takes more time. With the simulation study, we can see that the model is much better than the observed proportion when the event is rare, if the model is correct. However, with only one month of flights, the coverage of the bootstrap intervals is lower than 95% at the level $10^{-4}$. Finally, the results for the rarest events depend on the choice of $\nu$. In order to have better intervals, we should take into account the dependence between the flights, by refitting the mixture on a bootstrap of the days.
+For the same computation time, importance sampling is clearly better than crude Monte Carlo only for the rarest events (levels $10^{-3}$ and $10^{-4}$), even if each draw takes more time. With the simulation study, we can see that, if the model is correct, it is much better than the observed proportion when the event is rare. However, with only one month of flights, the coverage of the bootstrap intervals is lower than 95% at the level $10^{-4}$. Finally, the results for the rarest events depend on the choice of $\nu$. In order to have better intervals, we should take into account the dependence between the flights, by refitting the mixture on a bootstrap of the days.
 
 # Use of generative AI {.unnumbered}
 
-Claude (Anthropic) has been used to review the project (December 2026), to debug the code (in October and November 2026), and to help write the report (December 2026).
+Claude (Anthropic) has been used to debug the code (in October and November 2026), and to help to write the report (December 2026).
 
 # References {.unnumbered}
