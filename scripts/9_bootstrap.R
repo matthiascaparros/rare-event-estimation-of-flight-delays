@@ -20,7 +20,7 @@ N_is <- 10^6
 
 # set the number of cores you want to use. My pc has 8 cores so
 # I have set 7 cores in order to keep working with other applications
-cores <- 7
+cores <- if (.Platform$OS.type == "windows") 1 else 7 # mclapply does not work with more than 1 core on Windows
 
 one_replicate <- function(seed) {
     set.seed(seed)

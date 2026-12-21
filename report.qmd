@@ -17,6 +17,8 @@ execute:
   message: false
 ---
 
+The code, the data and all the results are available on GitHub: <https://github.com/matthiascaparros/rare-event-estimation-of-flight-delays>.
+
 ```{r setup}
 source("algo/em_gauss.R")
 source("algo/em_student.R")

@@ -24,6 +24,12 @@ Command to install:
 install.packages(c("nycflights13", "mvtnorm", "knitr", "rmarkdown"))
 ```
 
+The report is written with Quarto. To get the report in pdf:
+
+```bash
+quarto render report.qmd
+```
+
 The scripts must be run from the project folder, for example:
 
 ```bash
@@ -50,5 +56,7 @@ All the results are already in `results/`, so each script can also be run alone.
 
 Scripts 9 and 11 use `parallel::mclapply` with `cores <- 7`. You can change this number to fit your computer.
 Each replicate has its own seed, so the results do not depend on the number of cores.
+
+On Windows, `mclapply` only works with 1 core, so the scripts will be much slower.
 
 Scripts have been run using WSL (Linux).
